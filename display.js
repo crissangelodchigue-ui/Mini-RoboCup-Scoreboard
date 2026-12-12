@@ -325,7 +325,6 @@ function showTeamAttempts(teamId) {
                                 <th>Operator</th>
                                 <th>Run Time</th>
                                 <th>Penalty</th>
-                                <th>Penalty Reason(s)</th>
                                 <th>Adjusted Time</th>
                                 <th>Status</th>
                             </tr>
@@ -503,7 +502,6 @@ function showTeamAttempts(teamId) {
     const rows = (team.attempts || []).map(attempt => {
 
         const adjusted = attempt.elapsed + attempt.penalty;
-        const penaltyReasons = (attempt.penaltyReasons || []).join(", ");
 
         return `
             <tr>
@@ -511,7 +509,6 @@ function showTeamAttempts(teamId) {
                 <td>Player ${attempt.operator}</td>
                 <td>${formatTime(attempt.elapsed)}</td>
                 <td>${formatSeconds(attempt.penalty)} sec</td>
-                <td>${escapeHTML(penaltyReasons || "—")}</td>
                 <td>
                     ${attempt.status === "Completed"
                         ? formatTime(adjusted)
@@ -526,7 +523,7 @@ function showTeamAttempts(teamId) {
     document.getElementById("detailsAttemptRows").innerHTML =
         rows || `
             <tr>
-                <td colspan="7">No attempts recorded.</td>
+                <td colspan="6">No attempts recorded.</td>
             </tr>
         `;
 
@@ -719,9 +716,7 @@ setInterval(() => {
 
 /* AUDIENCE FULLSCREEN CONTROL */
 
-const displayFullscreenToggle = document.getElementById(
-    "displayFullscreenToggle"
-);
+const displayFullscreenToggle = document.getElementById("displayFullscreenToggle");
 
 function updateDisplayFullscreenButton() {
 
@@ -742,28 +737,38 @@ function updateDisplayFullscreenButton() {
 
 if (displayFullscreenToggle) {
 
-    displayFullscreenToggle.addEventListener("click", async () => {
+    displayFullscreenToggle.addEventListener("click", async function () {
 
         try {
 
-            if (!document.fullscreenElement) {
-                await document.documentElement.requestFullscreen();
-            } else {
+            if (document.fullscreenElement) {
                 await document.exitFullscreen();
+            } else {
+                const page = document.documentElement;
+
+                if (!page.requestFullscreen) {
+                    throw new Error("Fullscreen is not supported by this browser.");
+                }
+
+                await page.requestFullscreen();
             }
 
         } catch (error) {
 
             console.error("Fullscreen could not be activated:", error);
+            alert("Fullscreen could not be activated. Try opening the display page directly in Chrome, then click the button again.");
 
         }
 
     });
 
-    document.addEventListener(
-        "fullscreenchange",
-        updateDisplayFullscreenButton
-    );
+    document.addEventListener("fullscreenchange", updateDisplayFullscreenButton);
+
+    updateDisplayFullscreenButton();
+
+} else {
+
+    console.error("Fullscreen button not found. Check that display.html contains #displayFullscreenToggle.");
 
 }
 
