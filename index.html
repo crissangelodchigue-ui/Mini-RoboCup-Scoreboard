@@ -43,6 +43,16 @@
                 ● CONNECTED
             </span>
 
+            <!-- ADDED: FACILITATOR FULLSCREEN BUTTON -->
+            <button
+                type="button"
+                class="btn btn-outline"
+                id="mainFullscreenToggle"
+                aria-label="Enter fullscreen mode"
+            >
+                ⛶ FULL SCREEN
+            </button>
+
             <button
                 type="button"
                 class="btn btn-outline"
@@ -389,7 +399,6 @@
                             type="button"
                             class="penalty-btn"
                             data-penalty="3"
-                            data-penalty-reason="Left the line"
                         >
                             +3 SEC
                             <br>
@@ -401,7 +410,6 @@
                             type="button"
                             class="penalty-btn"
                             data-penalty="3"
-                            data-penalty-reason="Manual repositioning"
                         >
                             +3 SEC
                             <br>
@@ -489,7 +497,6 @@
                                     <th>Operator</th>
                                     <th>Run Time</th>
                                     <th>Penalty</th>
-                                    <th>Penalty Reason(s)</th>
                                     <th>Final Time</th>
                                     <th>Status</th>
                                 </tr>
@@ -498,7 +505,7 @@
                             <tbody id="attemptHistory">
 
                                 <tr>
-                                    <td colspan="7" style="text-align:center;">
+                                    <td colspan="6" style="text-align:center;">
                                         No attempt history available.
                                     </td>
                                 </tr>
