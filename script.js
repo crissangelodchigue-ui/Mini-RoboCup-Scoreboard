@@ -48,7 +48,7 @@ const connectionStatus = document.getElementById("connectionStatus");
 const openDisplayBtn = document.getElementById("openDisplayBtn");
 const themeToggle = document.getElementById("themeToggle");
 
-/* ADDED: FACILITATOR FULLSCREEN BUTTON */
+/* FACILITATOR FULLSCREEN BUTTON */
 const mainFullscreenToggle = document.getElementById("mainFullscreenToggle");
 
 
@@ -1032,14 +1032,14 @@ function createDisplayData() {
             rank: item.best ? index + 1 : null
         })),
         teamDetails: data.teams.map(team => ({
-    id: team.id,
-    name: team.name,
-    player1: team.player1,
-    player2: team.player2,
-    attempts: team.attempts.map(attempt => ({
-        ...attempt
-    }))
-})),
+            id: team.id,
+            name: team.name,
+            player1: team.player1,
+            player2: team.player2,
+            attempts: team.attempts.map(attempt => ({
+                ...attempt
+            }))
+        })),
 
         winner: data.competitionWinner,
 
@@ -1290,15 +1290,26 @@ if (channel) {
 }
 
 
-/* ADDED: FACILITATOR FULLSCREEN CONTROL */
+/* FACILITATOR FULLSCREEN CONTROL */
 
 function updateMainFullscreenButton() {
 
     if (!mainFullscreenToggle) return;
 
-    mainFullscreenToggle.textContent = document.fullscreenElement
+    const isFullscreen = Boolean(document.fullscreenElement);
+
+    mainFullscreenToggle.textContent = isFullscreen
         ? "⛶ EXIT FULL SCREEN"
         : "⛶ FULL SCREEN";
+
+    mainFullscreenToggle.setAttribute(
+        "aria-label",
+        isFullscreen ? "Exit fullscreen mode" : "Enter fullscreen mode"
+    );
+
+    mainFullscreenToggle.title = isFullscreen
+        ? "Exit fullscreen mode"
+        : "Enter fullscreen mode";
 
 }
 
