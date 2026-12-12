@@ -229,6 +229,32 @@
             letter-spacing: 1.5px;
         }
 
+
+        .display-fullscreen-btn {
+            padding: 10px 15px;
+            border: 1px solid rgba(57, 231, 255, 0.6);
+            border-radius: 10px;
+            background: rgba(57, 231, 255, 0.12);
+            color: #39e7ff;
+            font-size: 10px;
+            font-weight: 900;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: 0.25s ease;
+            white-space: nowrap;
+        }
+
+        .display-fullscreen-btn:hover {
+            background: rgba(57, 231, 255, 0.22);
+            box-shadow: 0 0 18px rgba(57, 231, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .display-fullscreen-btn:focus-visible {
+            outline: 2px solid #39e7ff;
+            outline-offset: 3px;
+        }
+
         .live-dot {
             width: 9px;
             height: 9px;
@@ -777,12 +803,11 @@
 
             </div>
 
-            <!-- FULLSCREEN BUTTON -->
-
             <button
                 type="button"
-                class="btn btn-outline"
                 id="displayFullscreenToggle"
+                class="display-fullscreen-btn"
+                aria-label="Enter fullscreen mode"
             >
                 ⛶ FULL SCREEN
             </button>
