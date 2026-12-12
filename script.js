@@ -48,6 +48,9 @@ const connectionStatus = document.getElementById("connectionStatus");
 const openDisplayBtn = document.getElementById("openDisplayBtn");
 const themeToggle = document.getElementById("themeToggle");
 
+/* ADDED: FACILITATOR FULLSCREEN BUTTON */
+const mainFullscreenToggle = document.getElementById("mainFullscreenToggle");
+
 
 /* DATA AND STATE */
 
@@ -270,7 +273,6 @@ startRunBtn.addEventListener("click", function () {
         startedAt: Date.now(),
         elapsed: 0,
         penalty: 0,
-        penaltyReasons: [],
         running: true
     };
 
@@ -301,7 +303,6 @@ finishRunBtn.addEventListener("click", function () {
         operator: currentRun.operator,
         elapsed,
         penalty: currentRun.penalty,
-        penaltyReasons: [...currentRun.penaltyReasons],
         status: "Completed",
         timestamp: new Date().toISOString()
     };
@@ -344,10 +345,6 @@ penaltyButtons.forEach(button => {
         }
 
         currentRun.penalty += penalty * 1000;
-
-        currentRun.penaltyReasons.push(
-            button.dataset.penaltyReason || "Unspecified"
-        );
 
         renderAll();
         broadcastDisplay();
@@ -397,7 +394,6 @@ declaredRestartBtn.addEventListener("click", function () {
             operator,
             elapsed: getElapsedTime(),
             penalty: currentRun.penalty,
-            penaltyReasons: [...currentRun.penaltyReasons],
             status: "Restarted",
             timestamp: new Date().toISOString()
         });
@@ -414,7 +410,6 @@ declaredRestartBtn.addEventListener("click", function () {
             operator,
             elapsed: 0,
             penalty: 0,
-            penaltyReasons: [],
             status: "Restarted",
             timestamp: new Date().toISOString()
         });
@@ -464,7 +459,6 @@ switchOperatorBtn.addEventListener("click", function () {
             operator: currentRun.operator,
             elapsed: getElapsedTime(),
             penalty: currentRun.penalty,
-            penaltyReasons: [...currentRun.penaltyReasons],
             status: "Operator Switch",
             timestamp: new Date().toISOString()
         });
@@ -478,7 +472,6 @@ switchOperatorBtn.addEventListener("click", function () {
             operator: oldOperator,
             elapsed: 0,
             penalty: 0,
-            penaltyReasons: [],
             status: "Operator Switch",
             timestamp: new Date().toISOString()
         });
@@ -859,7 +852,7 @@ function renderAttemptHistory() {
 
         attemptHistory.innerHTML = `
             <tr>
-                <td colspan="7" style="text-align:center;">
+                <td colspan="6" style="text-align:center;">
                     No attempt history available.
                 </td>
             </tr>
@@ -871,7 +864,6 @@ function renderAttemptHistory() {
     attemptHistory.innerHTML = team.attempts.map(attempt => {
 
         const adjusted = getAdjustedTime(attempt);
-        const penaltyReasons = (attempt.penaltyReasons || []).join(", ");
 
         return `
             <tr>
@@ -883,8 +875,6 @@ function renderAttemptHistory() {
                 <td>${formatTime(attempt.elapsed)}</td>
 
                 <td>${formatSeconds(attempt.penalty)} sec</td>
-
-                <td>${escapeHTML(penaltyReasons || "—")}</td>
 
                 <td>
                     ${attempt.status === "Completed"
@@ -1041,16 +1031,15 @@ function createDisplayData() {
             attempts: getUsedAttempts(item.team),
             rank: item.best ? index + 1 : null
         })),
-
         teamDetails: data.teams.map(team => ({
-            id: team.id,
-            name: team.name,
-            player1: team.player1,
-            player2: team.player2,
-            attempts: team.attempts.map(attempt => ({
-                ...attempt
-            }))
-        })),
+    id: team.id,
+    name: team.name,
+    player1: team.player1,
+    player2: team.player2,
+    attempts: team.attempts.map(attempt => ({
+        ...attempt
+    }))
+})),
 
         winner: data.competitionWinner,
 
@@ -1121,7 +1110,6 @@ exportBtn.addEventListener("click", function () {
             "Operator",
             "Run Time",
             "Penalty",
-            "Penalty Reason(s)",
             "Adjusted Time",
             "Status"
         ]
@@ -1139,7 +1127,6 @@ exportBtn.addEventListener("click", function () {
                 `Player ${attempt.operator}`,
                 formatTime(attempt.elapsed),
                 formatSeconds(attempt.penalty),
-                (attempt.penaltyReasons || []).join(", "),
                 attempt.status === "Completed"
                     ? formatTime(getAdjustedTime(attempt))
                     : "",
@@ -1299,5 +1286,54 @@ if (channel) {
         }
 
     };
+
+}
+
+
+/* ADDED: FACILITATOR FULLSCREEN CONTROL */
+
+function updateMainFullscreenButton() {
+
+    if (!mainFullscreenToggle) return;
+
+    mainFullscreenToggle.textContent = document.fullscreenElement
+        ? "⛶ EXIT FULL SCREEN"
+        : "⛶ FULL SCREEN";
+
+}
+
+if (mainFullscreenToggle) {
+
+    mainFullscreenToggle.addEventListener("click", async function () {
+
+        try {
+
+            if (document.fullscreenElement) {
+                await document.exitFullscreen();
+            } else {
+
+                if (!document.documentElement.requestFullscreen) {
+                    throw new Error("Fullscreen is not supported by this browser.");
+                }
+
+                await document.documentElement.requestFullscreen();
+
+            }
+
+        } catch (error) {
+
+            console.error("Fullscreen error:", error);
+            alert("Unable to activate fullscreen. Please try again.");
+
+        }
+
+    });
+
+    document.addEventListener(
+        "fullscreenchange",
+        updateMainFullscreenButton
+    );
+
+    updateMainFullscreenButton();
 
 }
