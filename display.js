@@ -51,6 +51,11 @@ const winnerTime = $("winnerTime");
 
 const displayFullscreenToggle = $("displayFullscreenToggle");
 
+/* NEW: ANIMATION CONTROL ELEMENT */
+
+const displayAnimationToggle = $("displayAnimationToggle");
+const ANIMATION_STORAGE_KEY = "miniRoboCupDisplayAnimation";
+
 /* =========================================================
    STATE
 ========================================================= */
@@ -206,6 +211,62 @@ function getRankLabel(rank) {
     if (rank === 3) return "🥉";
 
     return String(rank);
+}
+
+/* =========================================================
+   NEW: ANIMATION TOGGLE
+========================================================= */
+
+function applyAnimationSetting(enabled) {
+    document.body.classList.toggle(
+        "animations-disabled",
+        !enabled
+    );
+
+    if (!displayAnimationToggle) return;
+
+    displayAnimationToggle.textContent = enabled
+        ? "✨ ANIMATION: ON"
+        : "◌ ANIMATION: OFF";
+
+    displayAnimationToggle.classList.toggle(
+        "off",
+        !enabled
+    );
+
+    displayAnimationToggle.setAttribute(
+        "aria-pressed",
+        String(enabled)
+    );
+}
+
+function loadAnimationSetting() {
+    const savedSetting = localStorage.getItem(
+        ANIMATION_STORAGE_KEY
+    );
+
+    // Animation is ON by default.
+    const enabled = savedSetting === null
+        ? true
+        : savedSetting === "true";
+
+    applyAnimationSetting(enabled);
+}
+
+if (displayAnimationToggle) {
+    displayAnimationToggle.addEventListener("click", () => {
+        const currentlyEnabled =
+            !document.body.classList.contains("animations-disabled");
+
+        const newSetting = !currentlyEnabled;
+
+        localStorage.setItem(
+            ANIMATION_STORAGE_KEY,
+            String(newSetting)
+        );
+
+        applyAnimationSetting(newSetting);
+    });
 }
 
 /* =========================================================
@@ -942,6 +1003,7 @@ if (displayFullscreenToggle) {
    INITIALIZATION
 ========================================================= */
 
+loadAnimationSetting();
 loadSavedData();
 
 /* Ask the facilitator tab to send its latest display data. */
