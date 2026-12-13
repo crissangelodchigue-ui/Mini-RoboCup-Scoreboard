@@ -1,224 +1,369 @@
 
-/* MINI ROBOCUP SCOREBOARD AUDIENCE DISPLAY SYSTEM */
+"use strict";
+
+/* =========================================================
+   MINI ROBOCUP — AUDIENCE DISPLAY
+   Compatible with the facilitator script.js data structure.
+========================================================= */
 
 const DISPLAY_KEY = "miniRoboCupDisplayData";
 const CHANNEL_NAME = "miniRoboCupScoreboard";
 
+const MISSION_LINE = "line";
+const MISSION_GREEN = "green";
 
-/* ELEMENTS */
+const TREE_POINTS = 50;
 
-const displayTeamName = document.getElementById("displayTeamName");
-const displayPlayer1 = document.getElementById("displayPlayer1");
-const displayPlayer2 = document.getElementById("displayPlayer2");
-const displayOperator = document.getElementById("displayOperator");
+/* =========================================================
+   ELEMENTS
+========================================================= */
 
-const displayTimer = document.getElementById("displayTimer");
-const displayRunStatus = document.getElementById("displayRunStatus");
-const displayAttempt = document.getElementById("displayAttempt");
+const $ = id => document.getElementById(id);
 
-const displayPenalty = document.getElementById("displayPenalty");
-const displayTeamCount = document.getElementById("displayTeamCount");
-const displayLastUpdated = document.getElementById("displayLastUpdated");
+const displayMission = $("displayMission");
+const displayMissionAttempt = $("displayMissionAttempt");
 
-const displayLeaderboard = document.getElementById("displayLeaderboard");
+const displayTeamName = $("displayTeamName");
+const displayPlayer1 = $("displayPlayer1");
+const displayPlayer2 = $("displayPlayer2");
+const displayOperator = $("displayOperator");
 
-const winnerSection = document.getElementById("winnerSection");
-const winnerTeamName = document.getElementById("winnerTeamName");
-const winnerTime = document.getElementById("winnerTime");
+const displayTimer = $("displayTimer");
+const displayTimerLabel = $("displayTimerLabel");
+const displayRunStatus = $("displayRunStatus");
+const displayRunState = $("displayRunState");
 
+const displayPenalty = $("displayPenalty");
+const displayTeamCount = $("displayTeamCount");
+const displayLastUpdated = $("displayLastUpdated");
 
-/* STATE */
+const displayResultLabel = $("displayResultLabel");
+const displayMissionResult = $("displayMissionResult");
+
+const lineLeaderboard = $("lineLeaderboard");
+const greenLeaderboard = $("greenLeaderboard");
+const overallLeaderboard = $("overallLeaderboard");
+
+const winnerSection = $("winnerSection");
+const winnerHeading = $("winnerHeading");
+const winnerTeamName = $("winnerTeamName");
+const winnerTime = $("winnerTime");
+
+const displayFullscreenToggle = $("displayFullscreenToggle");
+
+/* =========================================================
+   STATE
+========================================================= */
 
 let displayData = null;
 let channel = null;
+let timerRefreshInterval = null;
+
+/* =========================================================
+   CONNECTION
+========================================================= */
 
 try {
     channel = new BroadcastChannel(CHANNEL_NAME);
+
+    channel.onmessage = event => {
+        const message = event.data;
+
+        if (!message) return;
+
+        if (message.type === "scoreboard-update" && message.payload) {
+            receiveData(message.payload);
+        }
+    };
+
 } catch (error) {
     console.warn("BroadcastChannel is unavailable.", error);
 }
 
+/* =========================================================
+   HELPERS
+========================================================= */
 
-/* HELPERS */
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[character]);
+}
 
 function formatTime(milliseconds) {
-
-    const total = Math.max(0, milliseconds || 0);
+    const total = Math.max(0, Number(milliseconds) || 0);
 
     const minutes = Math.floor(total / 60000);
     const seconds = Math.floor((total % 60000) / 1000);
     const hundredths = Math.floor((total % 1000) / 10);
 
     return (
-        String(minutes).padStart(2, "0") +
-        ":" +
-        String(seconds).padStart(2, "0") +
-        "." +
+        String(minutes).padStart(2, "0") + ":" +
+        String(seconds).padStart(2, "0") + "." +
         String(hundredths).padStart(2, "0")
     );
-
 }
-
 
 function formatSeconds(milliseconds) {
-    return ((milliseconds || 0) / 1000).toFixed(2);
+    return ((Number(milliseconds) || 0) / 1000).toFixed(2);
 }
 
-
-function escapeHTML(value) {
-
-    return String(value ?? "").replace(/[&<>"']/g, character => {
-
-        const entities = {
-            "&": "&amp;",
-            "<": "&lt;",
-            ">": "&gt;",
-            '"': "&quot;",
-            "'": "&#039;"
-        };
-
-        return entities[character];
-
-    });
-
+function getAdjustedTime(attempt) {
+    return (
+        (Number(attempt?.elapsed) || 0) +
+        (Number(attempt?.penalty) || 0)
+    );
 }
 
+function getCurrentMission() {
+    return displayData?.currentMission === MISSION_GREEN
+        ? MISSION_GREEN
+        : MISSION_LINE;
+}
 
-function getLiveElapsedTime() {
+function getMissionName(mission) {
+    return mission === MISSION_GREEN
+        ? "GO GREEN"
+        : "LINE-FOLLOWING";
+}
 
-    if (!displayData) return 0;
+function getTeamById(teamId) {
+    return (displayData?.teams || []).find(
+        team => team.id === teamId
+    ) || null;
+}
 
-    let elapsed = displayData.timer || 0;
+function getCurrentRunTeam() {
+    const run = displayData?.currentRun;
 
-    if (displayData.isRunning && displayData.updatedAt) {
-
-        const lastUpdate = new Date(displayData.updatedAt).getTime();
-
-        if (Number.isFinite(lastUpdate)) {
-            elapsed += Math.max(0, Date.now() - lastUpdate);
-        }
-
+    if (run?.teamId) {
+        return getTeamById(run.teamId);
     }
 
-    return elapsed;
-
+    return null;
 }
 
+function getCurrentTeam() {
+    return getCurrentRunTeam() || displayData?.currentTeam || null;
+}
 
-/* THEME */
+function getBestLineAttempt(team) {
+    if (team?.lineBest) return team.lineBest;
+
+    const completed = (team?.lineAttempts || [])
+        .filter(attempt => attempt.status === "Completed");
+
+    if (!completed.length) return null;
+
+    return completed.reduce((best, attempt) =>
+        getAdjustedTime(attempt) < getAdjustedTime(best)
+            ? attempt
+            : best
+    );
+}
+
+function getBestGreenAttempt(team) {
+    if (team?.greenBest) return team.greenBest;
+
+    const completed = (team?.greenAttempts || [])
+        .filter(attempt => attempt.status === "Completed");
+
+    if (!completed.length) return null;
+
+    return completed.reduce((best, attempt) => {
+        if (attempt.score > best.score) return attempt;
+
+        if (
+            attempt.score === best.score &&
+            attempt.elapsed < best.elapsed
+        ) {
+            return attempt;
+        }
+
+        return best;
+    });
+}
+
+function getElapsedTime() {
+    const run = displayData?.currentRun;
+
+    if (!run) return 0;
+
+    if (run.running && run.startedAt) {
+        return Math.max(0, Date.now() - run.startedAt);
+    }
+
+    return Math.max(0, Number(run.elapsed) || 0);
+}
+
+function getRankLabel(rank) {
+    if (rank === 1) return "🥇";
+    if (rank === 2) return "🥈";
+    if (rank === 3) return "🥉";
+
+    return String(rank);
+}
+
+/* =========================================================
+   THEME
+========================================================= */
 
 function applyTheme() {
-
     if (!displayData) return;
 
     document.body.classList.toggle(
         "light-mode",
         displayData.theme === "light"
     );
-
 }
 
-
-/* CURRENT MATCH */
+/* =========================================================
+   CURRENT TEAM AND MISSION
+========================================================= */
 
 function renderCurrentMatch() {
+    const team = getCurrentTeam();
+    const run = displayData.currentRun;
+    const mission = run?.mission || getCurrentMission();
 
-    const team = displayData.currentTeam;
+    displayMission.textContent = getMissionName(mission);
 
     if (!team) {
-
         displayTeamName.textContent = "WAITING FOR TEAM";
-
         displayPlayer1.textContent = "—";
         displayPlayer2.textContent = "—";
         displayOperator.textContent = "—";
 
-        displayAttempt.textContent = "—";
-
+        displayMissionAttempt.textContent = "ATTEMPT —";
         displayRunStatus.textContent = "WAITING";
+        displayRunState.textContent = "WAITING";
 
+        displayTimerLabel.textContent = "OFFICIAL RUN TIMER";
         displayTimer.textContent = "00:00.00";
-
         displayPenalty.textContent = "0.00 SEC";
+
+        displayResultLabel.textContent =
+            "CURRENT TEAM'S COMPETITION RESULT";
+
+        displayMissionResult.textContent = "NO TEAM SELECTED";
 
         return;
     }
 
     displayTeamName.textContent = team.name || "UNNAMED TEAM";
-
     displayPlayer1.textContent = team.player1 || "—";
     displayPlayer2.textContent = team.player2 || "—";
 
     displayOperator.textContent =
         `PLAYER ${team.currentOperator || "—"}`;
 
-    displayAttempt.textContent =
-        displayData.attempt ?? "—";
+    displayMissionAttempt.textContent = run
+        ? `ATTEMPT ${run.attemptNumber || "—"}`
+        : "NO ACTIVE ATTEMPT";
 
-    displayRunStatus.textContent =
-        displayData.isRunning ? "RUN IN PROGRESS" : "WAITING";
+    const isRunning = Boolean(run?.running);
 
-    displayTimer.textContent =
-        formatTime(getLiveElapsedTime());
+    displayRunStatus.textContent = isRunning
+        ? "RUN IN PROGRESS"
+        : "WAITING";
+
+    displayRunState.textContent = isRunning
+        ? "RUNNING"
+        : "NOT RUNNING";
+
+    displayTimerLabel.textContent =
+        mission === MISSION_GREEN
+            ? "GO GREEN COMPLETION TIMER"
+            : "LINE-FOLLOWING RUN TIMER";
+
+    displayTimer.textContent = formatTime(getElapsedTime());
+
+    const penalty = mission === MISSION_LINE
+        ? Number(run?.penalty) || 0
+        : 0;
 
     displayPenalty.textContent =
-        `${formatSeconds(displayData.penalty)} SEC`;
+        `${formatSeconds(penalty)} SEC`;
 
+    if (mission === MISSION_LINE) {
+        const best = getBestLineAttempt(team);
+
+        displayResultLabel.textContent =
+            "CURRENT TEAM'S BEST ADJUSTED TIME";
+
+        displayMissionResult.textContent = best
+            ? formatTime(getAdjustedTime(best))
+            : "NO COMPLETED RUN";
+    } else {
+        const best = getBestGreenAttempt(team);
+
+        displayResultLabel.textContent =
+            "CURRENT TEAM'S BEST GO GREEN SCORE";
+
+        displayMissionResult.textContent = best
+            ? `${best.score} / 300 POINTS`
+            : "NO SCORE RECORDED";
+    }
 }
 
+/* =========================================================
+   LINE-FOLLOWING LEADERBOARD
+========================================================= */
 
-/* LEADERBOARD */
+function getRankedLineTeams() {
+    const teams = (displayData?.teams || []).map(team => ({
+        team,
+        best: getBestLineAttempt(team)
+    }));
 
-function renderLeaderboard() {
+    teams.sort((a, b) => {
+        if (!a.best && !b.best) return 0;
+        if (!a.best) return 1;
+        if (!b.best) return -1;
 
-    const teams = displayData.leaderboard || [];
+        return getAdjustedTime(a.best) - getAdjustedTime(b.best);
+    });
 
-    if (teams.length === 0) {
+    return teams;
+}
 
-        displayLeaderboard.innerHTML = `
+function renderLineLeaderboard() {
+    const ranked = getRankedLineTeams();
+
+    if (!ranked.length) {
+        lineLeaderboard.innerHTML = `
             <div class="empty-state">
-                Waiting for completed runs.
+                Waiting for registered teams.
             </div>
         `;
-
         return;
     }
-
-    const sortedTeams = [...teams].sort((a, b) => {
-
-        if (a.bestTime === null && b.bestTime === null) return 0;
-        if (a.bestTime === null) return 1;
-        if (b.bestTime === null) return -1;
-
-        return a.bestTime - b.bestTime;
-
-    });
 
     let previousTime = null;
     let previousRank = 0;
 
-    displayLeaderboard.innerHTML = sortedTeams.map((team, index) => {
+    lineLeaderboard.innerHTML = ranked.map((item, index) => {
+        const team = item.team;
+        const best = item.best;
 
         let rank = "—";
 
-        if (team.bestTime !== null) {
+        if (best) {
+            const adjusted = getAdjustedTime(best);
 
-            if (team.bestTime !== previousTime) {
+            if (adjusted !== previousTime) {
                 previousRank = index + 1;
             }
 
             rank = previousRank;
-            previousTime = team.bestTime;
-
+            previousTime = adjusted;
         }
 
-        const rankLabel = rank === 1
-            ? "🥇"
-            : rank === 2
-                ? "🥈"
-                : rank === 3
-                    ? "🥉"
-                    : rank;
+        const attempts = team.lineAttempts || [];
 
         return `
             <button
@@ -227,98 +372,248 @@ function renderLeaderboard() {
                 data-team-id="${escapeHTML(team.id)}"
                 title="Click to view team attempts"
             >
-
                 <span class="rank">
-                    ${rankLabel}
+                    ${best ? getRankLabel(rank) : "—"}
                 </span>
 
                 <span class="leader-team">
-
-                    <strong>
-                        ${escapeHTML(team.name)}
-                    </strong>
-
-                    <small>
-                        ${team.attempts || 0}/3 attempts
-                    </small>
-
+                    <strong>${escapeHTML(team.name)}</strong>
+                    <small>${attempts.length}/3 attempts used</small>
                 </span>
 
                 <span class="leader-time">
-                    ${team.bestTime !== null
-                        ? formatTime(team.bestTime)
+                    ${best
+                        ? formatTime(getAdjustedTime(best))
                         : "NO TIME"}
+                    <small>
+                        ${best
+                            ? `${Number(team.linePoints) || 0} PTS`
+                            : "0 PTS"}
+                    </small>
                 </span>
-
             </button>
         `;
-
     }).join("");
-
-
-    displayLeaderboard
-        .querySelectorAll(".audience-team-row")
-        .forEach(button => {
-
-            button.addEventListener("click", function () {
-
-                showTeamAttempts(button.dataset.teamId);
-
-            });
-
-        });
-
 }
 
+/* =========================================================
+   GO GREEN LEADERBOARD
+========================================================= */
 
-/* TEAM ATTEMPT DETAILS */
+function getRankedGreenTeams() {
+    const teams = (displayData?.teams || []).map(team => ({
+        team,
+        best: getBestGreenAttempt(team)
+    }));
 
-function showTeamAttempts(teamId) {
+    teams.sort((a, b) => {
+        if (!a.best && !b.best) return 0;
+        if (!a.best) return 1;
+        if (!b.best) return -1;
 
-    const team = (displayData.teamDetails || []).find(
-        item => item.id === teamId
-    );
+        if (a.best.score !== b.best.score) {
+            return b.best.score - a.best.score;
+        }
 
-    if (!team) {
-        alert(
-            "Attempt details are not available yet. " +
-            "Please check the facilitator display connection."
-        );
+        return a.best.elapsed - b.best.elapsed;
+    });
+
+    return teams;
+}
+
+function renderGreenLeaderboard() {
+    const ranked = getRankedGreenTeams();
+
+    if (!ranked.length) {
+        greenLeaderboard.innerHTML = `
+            <div class="empty-state">
+                Waiting for registered teams.
+            </div>
+        `;
         return;
     }
 
-    let modal = document.getElementById("teamDetailsModal");
+    greenLeaderboard.innerHTML = ranked.map((item, index) => {
+        const team = item.team;
+        const best = item.best;
+        const attempts = team.greenAttempts || [];
 
-    if (!modal) {
+        return `
+            <button
+                type="button"
+                class="leader-row audience-team-row"
+                data-team-id="${escapeHTML(team.id)}"
+                title="Click to view team attempts"
+            >
+                <span class="rank">
+                    ${best ? getRankLabel(index + 1) : "—"}
+                </span>
 
-        modal = document.createElement("div");
+                <span class="leader-team">
+                    <strong>${escapeHTML(team.name)}</strong>
+                    <small>${attempts.length}/3 attempts used</small>
+                </span>
 
-        modal.id = "teamDetailsModal";
+                <span class="leader-time">
+                    ${best ? `${best.score} PTS` : "NO SCORE"}
+                    <small>
+                        ${best
+                            ? formatTime(best.elapsed)
+                            : "—"}
+                    </small>
+                </span>
+            </button>
+        `;
+    }).join("");
+}
 
-        modal.innerHTML = `
-            <div class="team-details-card">
+/* =========================================================
+   OVERALL CHAMPIONSHIP LEADERBOARD
+========================================================= */
 
-                <button
-                    type="button"
-                    class="team-details-close"
-                    id="closeTeamDetails"
-                    aria-label="Close team details"
-                >
-                    ×
-                </button>
+function getRankedOverallTeams() {
+    if (Array.isArray(displayData?.overallLeaderboard)) {
+        return displayData.overallLeaderboard;
+    }
 
-                <div class="eyebrow">
-                    TEAM PERFORMANCE
-                </div>
+    return (displayData?.teams || []).map(team => ({
+        teamId: team.id,
+        teamName: team.name,
+        linePoints: Number(team.linePoints) || 0,
+        greenPoints: Number(team.greenPoints) || 0,
+        total: Number(team.totalScore) || 0,
+        greenTime: getBestGreenAttempt(team)?.elapsed ?? null
+    })).sort((a, b) => {
+        if (a.total !== b.total) return b.total - a.total;
 
-                <h2 id="detailsTeamName"></h2>
+        if (a.greenTime === null && b.greenTime === null) return 0;
+        if (a.greenTime === null) return 1;
+        if (b.greenTime === null) return -1;
 
-                <div class="team-details-players" id="detailsPlayers"></div>
+        return a.greenTime - b.greenTime;
+    });
+}
 
+function renderOverallLeaderboard() {
+    const ranked = getRankedOverallTeams();
+
+    if (!ranked.length) {
+        overallLeaderboard.innerHTML = `
+            <div class="empty-state">
+                Waiting for competition results.
+            </div>
+        `;
+        return;
+    }
+
+    overallLeaderboard.innerHTML = ranked.map((item, index) => `
+        <button
+            type="button"
+            class="leader-row audience-team-row"
+            data-team-id="${escapeHTML(item.teamId)}"
+            title="Click to view team attempts"
+        >
+            <span class="rank">
+                ${getRankLabel(index + 1)}
+            </span>
+
+            <span class="leader-team">
+                <strong>${escapeHTML(item.teamName)}</strong>
+                <small>
+                    Line ${Number(item.linePoints) || 0}
+                    + Green ${Number(item.greenPoints) || 0}
+                </small>
+            </span>
+
+            <span class="leader-time">
+                ${Number(item.total) || 0} PTS
+                <small>
+                    ${item.greenTime !== null &&
+                      item.greenTime !== undefined
+                        ? `Go Green: ${formatTime(item.greenTime)}`
+                        : "No Go Green time"}
+                </small>
+            </span>
+        </button>
+    `).join("");
+}
+
+/* =========================================================
+   OVERALL LEADER ANNOUNCEMENT
+========================================================= */
+
+function renderWinner() {
+    const ranked = getRankedOverallTeams();
+
+    winnerSection.classList.remove("show");
+
+    if (!ranked.length) return;
+
+    const first = ranked[0];
+
+    if (!first || !first.teamName) return;
+
+    const hasAnyPoints = Number(first.total) > 0;
+
+    if (!hasAnyPoints) return;
+
+    const tied = ranked.filter(item =>
+        Number(item.total) === Number(first.total)
+    );
+
+    winnerSection.classList.add("show");
+
+    if (tied.length > 1) {
+        winnerHeading.textContent = "OVERALL SCORE TIE";
+
+        winnerTeamName.textContent = tied
+            .map(item => item.teamName)
+            .join("  VS  ");
+
+        winnerTime.textContent =
+            "Go Green completion time determines the tie-break.";
+    } else {
+        winnerHeading.textContent = "CURRENT OVERALL LEADER";
+        winnerTeamName.textContent = first.teamName;
+
+        winnerTime.textContent =
+            `${Number(first.total) || 0} / 600 TOTAL POINTS`;
+    }
+}
+
+/* =========================================================
+   TEAM ATTEMPT DETAILS
+========================================================= */
+
+function createTeamDetailsModal() {
+    let modal = $("teamDetailsModal");
+
+    if (modal) return modal;
+
+    modal = document.createElement("div");
+    modal.id = "teamDetailsModal";
+
+    modal.innerHTML = `
+        <div class="team-details-card">
+            <button
+                type="button"
+                class="team-details-close"
+                id="closeTeamDetails"
+                aria-label="Close team details"
+            >×</button>
+
+            <div class="eyebrow">TEAM PERFORMANCE</div>
+
+            <h2 id="detailsTeamName">TEAM</h2>
+
+            <div class="team-details-players" id="detailsPlayers"></div>
+
+            <div class="details-summary" id="detailsSummary"></div>
+
+            <section class="details-section">
+                <h3>LINE-FOLLOWING ATTEMPTS</h3>
                 <div class="team-details-table-wrap">
-
                     <table>
-
                         <thead>
                             <tr>
                                 <th>Attempt</th>
@@ -329,280 +624,182 @@ function showTeamAttempts(teamId) {
                                 <th>Status</th>
                             </tr>
                         </thead>
-
-                        <tbody id="detailsAttemptRows"></tbody>
-
+                        <tbody id="detailsLineRows"></tbody>
                     </table>
-
                 </div>
+            </section>
 
-                <div class="team-details-summary" id="detailsSummary"></div>
-
-            </div>
-        `;
-
-        document.body.appendChild(modal);
-
-        const style = document.createElement("style");
-
-        style.textContent = `
-            #teamDetailsModal {
-                position: fixed;
-                inset: 0;
-                z-index: 9999;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                padding: 20px;
-                background: rgba(3, 8, 25, 0.78);
-                backdrop-filter: blur(10px);
-            }
-
-            .team-details-card {
-                position: relative;
-                width: min(100%, 1050px);
-                max-height: 85vh;
-                overflow-y: auto;
-                padding: 30px;
-                border: 1px solid rgba(57, 231, 255, 0.4);
-                border-radius: 20px;
-                background: #111e40;
-                color: white;
-                box-shadow: 0 0 35px rgba(57, 231, 255, 0.14);
-                animation: detailsReveal 0.25s ease;
-            }
-
-            @keyframes detailsReveal {
-                from {
-                    opacity: 0;
-                    transform: translateY(12px);
-                }
-                to {
-                    opacity: 1;
-                    transform: translateY(0);
-                }
-            }
-
-            .team-details-card h2 {
-                margin: 10px 0 20px;
-                font-size: clamp(25px, 4vw, 38px);
-                overflow-wrap: anywhere;
-            }
-
-            .team-details-close {
-                position: absolute;
-                top: 12px;
-                right: 18px;
-                border: 0;
-                background: transparent;
-                color: #39e7ff;
-                font-size: 34px;
-                cursor: pointer;
-            }
-
-            .team-details-players {
-                display: flex;
-                flex-wrap: wrap;
-                gap: 12px;
-                margin-bottom: 20px;
-                color: #b9c9ef;
-            }
-
-            .team-details-table-wrap {
-                overflow-x: auto;
-            }
-
-            .team-details-card table {
-                width: 100%;
-                border-collapse: collapse;
-                min-width: 650px;
-            }
-
-            .team-details-card th,
-            .team-details-card td {
-                padding: 13px 12px;
-                border-bottom: 1px solid rgba(120, 150, 220, 0.2);
-                text-align: left;
-                font-size: 13px;
-            }
-
-            .team-details-card th {
-                color: #39e7ff;
-                letter-spacing: 0.5px;
-            }
-
-            .team-details-summary {
-                margin-top: 20px;
-                padding: 15px;
-                border: 1px solid rgba(57, 231, 255, 0.2);
-                border-radius: 12px;
-                background: rgba(57, 231, 255, 0.07);
-                color: #dce8ff;
-                line-height: 1.8;
-            }
-
-            body.light-mode .team-details-card {
-                background: #ffffff;
-                color: #172344;
-            }
-
-            body.light-mode .team-details-players,
-            body.light-mode .team-details-summary {
-                color: #52658f;
-            }
-
-            body.light-mode .team-details-summary {
-                background: #edf4ff;
-            }
-
-            .audience-team-row {
-                width: 100%;
-                color: inherit;
-                font: inherit;
-                text-align: left;
-                cursor: pointer;
-            }
-
-            .audience-team-row:hover {
-                transform: translateY(-3px);
-                border-color: rgba(57, 231, 255, 0.65);
-                box-shadow: 0 0 18px rgba(57, 231, 255, 0.15);
-            }
-        `;
-
-        document.head.appendChild(style);
-
-        modal.addEventListener("click", function (event) {
-
-            if (
-                event.target === modal ||
-                event.target.id === "closeTeamDetails"
-            ) {
-                modal.remove();
-            }
-
-        });
-
-    }
-
-    const bestAttempt = (team.attempts || [])
-        .filter(attempt => attempt.status === "Completed")
-        .sort((a, b) =>
-            (a.elapsed + a.penalty) - (b.elapsed + b.penalty)
-        )[0];
-
-    document.getElementById("detailsTeamName").textContent =
-        team.name;
-
-    document.getElementById("detailsPlayers").innerHTML = `
-        <span>PLAYER 1: <strong>${escapeHTML(team.player1)}</strong></span>
-        <span>PLAYER 2: <strong>${escapeHTML(team.player2)}</strong></span>
+            <section class="details-section">
+                <h3>GO GREEN ATTEMPTS</h3>
+                <div class="team-details-table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Attempt</th>
+                                <th>Operator</th>
+                                <th>Run Time</th>
+                                <th>Qualifying Trees</th>
+                                <th>Score</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="detailsGreenRows"></tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
     `;
 
-    const rows = (team.attempts || []).map(attempt => {
+    document.body.appendChild(modal);
 
-        const adjusted = attempt.elapsed + attempt.penalty;
+    modal.addEventListener("click", event => {
+        if (
+            event.target === modal ||
+            event.target.id === "closeTeamDetails"
+        ) {
+            modal.remove();
+        }
+    });
+
+    return modal;
+}
+
+function renderAttemptRows(attempts, mission) {
+    if (!attempts.length) {
+        const columns = mission === MISSION_LINE ? 6 : 6;
 
         return `
             <tr>
-                <td>${attempt.number}</td>
-                <td>Player ${attempt.operator}</td>
-                <td>${formatTime(attempt.elapsed)}</td>
-                <td>${formatSeconds(attempt.penalty)} sec</td>
-                <td>
-                    ${attempt.status === "Completed"
-                        ? formatTime(adjusted)
-                        : "—"}
+                <td colspan="${columns}">
+                    No attempts recorded.
                 </td>
+            </tr>
+        `;
+    }
+
+    return attempts.map(attempt => {
+        if (mission === MISSION_LINE) {
+            const adjusted = getAdjustedTime(attempt);
+
+            return `
+                <tr>
+                    <td>${Number(attempt.number) || "—"}</td>
+                    <td>Player ${escapeHTML(attempt.operator)}</td>
+                    <td>${formatTime(attempt.elapsed)}</td>
+                    <td>${formatSeconds(attempt.penalty)} sec</td>
+                    <td>
+                        ${attempt.status === "Completed"
+                            ? formatTime(adjusted)
+                            : "—"}
+                    </td>
+                    <td>${escapeHTML(attempt.status)}</td>
+                </tr>
+            `;
+        }
+
+        return `
+            <tr>
+                <td>${Number(attempt.number) || "—"}</td>
+                <td>Player ${escapeHTML(attempt.operator)}</td>
+                <td>${formatTime(attempt.elapsed)}</td>
+                <td>${Number(attempt.qualifyingTrees) || 0}/6</td>
+                <td>${Number(attempt.score) || 0} PTS</td>
                 <td>${escapeHTML(attempt.status)}</td>
             </tr>
         `;
-
     }).join("");
-
-    document.getElementById("detailsAttemptRows").innerHTML =
-        rows || `
-            <tr>
-                <td colspan="6">No attempts recorded.</td>
-            </tr>
-        `;
-
-    document.getElementById("detailsSummary").innerHTML =
-        bestAttempt
-            ? `
-                <strong>BEST VALID TIME:</strong>
-                ${formatTime(bestAttempt.elapsed + bestAttempt.penalty)}
-                <br>
-                <strong>ATTEMPTS USED:</strong>
-                ${(team.attempts || []).length} / 3
-            `
-            : `
-                <strong>BEST VALID TIME:</strong>
-                No completed attempt
-                <br>
-                <strong>ATTEMPTS USED:</strong>
-                ${(team.attempts || []).length} / 3
-            `;
-
 }
 
+function showTeamAttempts(teamId) {
+    const team = getTeamById(teamId);
 
-/* WINNER ANNOUNCEMENT */
+    if (!team) return;
 
-function renderWinner() {
+    createTeamDetailsModal();
 
-    const winner = displayData.winner;
+    $("detailsTeamName").textContent = team.name || "UNNAMED TEAM";
 
-    winnerSection.classList.remove("show");
+    $("detailsPlayers").innerHTML = `
+        <span>
+            PLAYER 1:
+            <strong>${escapeHTML(team.player1)}</strong>
+        </span>
 
-    if (!winner) return;
+        <span>
+            PLAYER 2:
+            <strong>${escapeHTML(team.player2)}</strong>
+        </span>
+    `;
 
-    if (winner.status === "winner") {
+    const lineAttempts = team.lineAttempts || [];
+    const greenAttempts = team.greenAttempts || [];
 
-        winnerSection.classList.add("show");
+    $("detailsLineRows").innerHTML =
+        renderAttemptRows(lineAttempts, MISSION_LINE);
 
-        winnerTeamName.textContent = winner.teamName;
+    $("detailsGreenRows").innerHTML =
+        renderAttemptRows(greenAttempts, MISSION_GREEN);
 
-        winnerTime.textContent = formatTime(winner.time);
+    const lineBest = getBestLineAttempt(team);
+    const greenBest = getBestGreenAttempt(team);
 
-        return;
-    }
+    $("detailsSummary").innerHTML = `
+        <strong>LINE-FOLLOWING POINTS:</strong>
+        ${Number(team.linePoints) || 0} PTS
+        <br>
 
-    if (winner.status === "tie") {
+        <strong>GO GREEN POINTS:</strong>
+        ${Number(team.greenPoints) || 0} PTS
+        <br>
 
-        winnerSection.classList.add("show");
+        <strong>COMBINED SCORE:</strong>
+        ${Number(team.totalScore) || 0} / 600 PTS
+        <br>
 
-        winnerTeamName.textContent =
-            (winner.teamNames || []).join(" VS ");
+        <strong>BEST LINE TIME:</strong>
+        ${lineBest
+            ? formatTime(getAdjustedTime(lineBest))
+            : "No completed attempt"}
+        <br>
 
-        winnerTime.textContent =
-            "TIE — TIEBREAKER REQUIRED";
+        <strong>BEST GO GREEN SCORE:</strong>
+        ${greenBest
+            ? `${greenBest.score} / 300 PTS`
+            : "No completed attempt"}
+        <br>
 
-        return;
-    }
+        <strong>LINE ATTEMPTS:</strong>
+        ${lineAttempts.length} / 3
+        <br>
 
-    if (winner.status === "no-valid-runs") {
-
-        winnerSection.classList.add("show");
-
-        winnerTeamName.textContent = "NO VALID COMPLETED RUNS";
-
-        winnerTime.textContent = "NO WINNER";
-
-    }
-
+        <strong>GO GREEN ATTEMPTS:</strong>
+        ${greenAttempts.length} / 3
+    `;
 }
 
+/* =========================================================
+   LEADERBOARD CLICK EVENTS
+========================================================= */
 
-/* OTHER MATCH INFORMATION */
+document.addEventListener("click", event => {
+    const button = event.target.closest(
+        ".audience-team-row[data-team-id]"
+    );
+
+    if (!button) return;
+
+    showTeamAttempts(button.dataset.teamId);
+});
+
+/* =========================================================
+   OTHER INFORMATION
+========================================================= */
 
 function renderOtherInformation() {
-
     displayTeamCount.textContent =
-        displayData.teamCount ?? 0;
+        displayData?.teams?.length ?? 0;
 
-    if (displayData.updatedAt) {
-
+    if (displayData?.updatedAt) {
         const date = new Date(displayData.updatedAt);
 
         displayLastUpdated.textContent =
@@ -611,115 +808,94 @@ function renderOtherInformation() {
                 minute: "2-digit",
                 second: "2-digit"
             });
-
     } else {
-
         displayLastUpdated.textContent = "—";
-
     }
-
 }
 
-
-/* RENDER ALL */
+/* =========================================================
+   RENDER ALL
+========================================================= */
 
 function renderAll() {
-
     if (!displayData) return;
 
     applyTheme();
 
     renderCurrentMatch();
 
-    renderLeaderboard();
+    renderLineLeaderboard();
+    renderGreenLeaderboard();
+    renderOverallLeaderboard();
 
     renderWinner();
 
     renderOtherInformation();
-
 }
 
-
-/* RECEIVE DATA */
+/* =========================================================
+   RECEIVE DATA
+========================================================= */
 
 function receiveData(newData) {
-
     if (!newData || typeof newData !== "object") return;
 
     displayData = newData;
 
     renderAll();
-
 }
 
-
-/* LOAD SAVED DATA */
+/* =========================================================
+   LOAD SAVED DATA
+========================================================= */
 
 function loadSavedData() {
-
     try {
-
         const saved = localStorage.getItem(DISPLAY_KEY);
 
         if (saved) {
             receiveData(JSON.parse(saved));
         }
-
     } catch (error) {
-
         console.error("Could not load display data:", error);
-
     }
-
 }
 
+/* =========================================================
+   CROSS-TAB SYNCHRONIZATION
+========================================================= */
 
-/* CROSS-TAB SYNCHRONIZATION */
+window.addEventListener("storage", event => {
+    if (event.key !== DISPLAY_KEY || !event.newValue) return;
 
-window.addEventListener("storage", function (event) {
-
-    if (event.key === DISPLAY_KEY && event.newValue) {
-
-        try {
-            receiveData(JSON.parse(event.newValue));
-        } catch (error) {
-            console.error("Display synchronization error:", error);
-        }
-
+    try {
+        receiveData(JSON.parse(event.newValue));
+    } catch (error) {
+        console.error("Display synchronization error:", error);
     }
-
 });
 
+/* =========================================================
+   LIVE TIMER REFRESH
+========================================================= */
 
-if (channel) {
+function refreshLiveTimer() {
+    if (!displayData) return;
 
-    channel.onmessage = function (event) {
+    const run = displayData.currentRun;
 
-        receiveData(event.data);
+    if (!run) return;
 
-    };
-
+    displayTimer.textContent = formatTime(getElapsedTime());
 }
 
+timerRefreshInterval = setInterval(refreshLiveTimer, 50);
 
-/* TIMER REFRESH */
-
-setInterval(() => {
-
-    if (displayData && displayData.isRunning) {
-        displayTimer.textContent =
-            formatTime(getLiveElapsedTime());
-    }
-
-}, 50);
-
-
-/* AUDIENCE FULLSCREEN CONTROL */
-
-const displayFullscreenToggle = document.getElementById("displayFullscreenToggle");
+/* =========================================================
+   FULLSCREEN CONTROL
+========================================================= */
 
 function updateDisplayFullscreenButton() {
-
     if (!displayFullscreenToggle) return;
 
     const isFullscreen = Boolean(document.fullscreenElement);
@@ -730,57 +906,47 @@ function updateDisplayFullscreenButton() {
 
     displayFullscreenToggle.setAttribute(
         "aria-label",
-        isFullscreen ? "Exit fullscreen mode" : "Enter fullscreen mode"
+        isFullscreen
+            ? "Exit fullscreen mode"
+            : "Enter fullscreen mode"
     );
-
 }
 
 if (displayFullscreenToggle) {
-
-    displayFullscreenToggle.addEventListener("click", async function () {
-
+    displayFullscreenToggle.addEventListener("click", async () => {
         try {
-
             if (document.fullscreenElement) {
                 await document.exitFullscreen();
             } else {
-                const page = document.documentElement;
-
-                if (!page.requestFullscreen) {
-                    throw new Error("Fullscreen is not supported by this browser.");
-                }
-
-                await page.requestFullscreen();
+                await document.documentElement.requestFullscreen();
             }
-
         } catch (error) {
+            console.error("Fullscreen error:", error);
 
-            console.error("Fullscreen could not be activated:", error);
-            alert("Fullscreen could not be activated. Try opening the display page directly in Chrome, then click the button again.");
-
+            alert(
+                "Fullscreen could not be activated. " +
+                "Try opening the display page directly in Chrome."
+            );
         }
-
     });
 
-    document.addEventListener("fullscreenchange", updateDisplayFullscreenButton);
+    document.addEventListener(
+        "fullscreenchange",
+        updateDisplayFullscreenButton
+    );
 
     updateDisplayFullscreenButton();
-
-} else {
-
-    console.error("Fullscreen button not found. Check that display.html contains #displayFullscreenToggle.");
-
 }
 
-
-/* INITIALIZATION */
+/* =========================================================
+   INITIALIZATION
+========================================================= */
 
 loadSavedData();
 
+/* Ask the facilitator tab to send its latest display data. */
 if (channel) {
-
     channel.postMessage({
-        type: "request-update"
+        type: "request-display"
     });
-
 }
