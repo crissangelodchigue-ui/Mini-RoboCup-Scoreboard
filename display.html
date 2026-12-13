@@ -144,6 +144,27 @@
             to { opacity: 1; transform: translateY(0) scale(1); }
         }
 
+        /* NEW: TURN OFF BACKGROUND ANIMATIONS ONLY */
+
+        body.animations-disabled .arena-background::before,
+        body.animations-disabled .arena-background::after,
+        body.animations-disabled .arena-glow {
+            animation: none !important;
+        }
+
+        body.animations-disabled .arena-background::before {
+            transform: none;
+        }
+
+        body.animations-disabled .arena-background::after {
+            opacity: .35;
+            scale: .96;
+        }
+
+        body.animations-disabled .arena-glow {
+            transform: none;
+        }
+
         .audience-page {
             position: relative;
             z-index: 1;
@@ -246,6 +267,39 @@
             background: rgba(57,231,255,.22);
             box-shadow: 0 0 18px rgba(57,231,255,.3);
             transform: translateY(-2px);
+        }
+
+        /* NEW: ANIMATION TOGGLE BUTTON */
+
+        .display-animation-btn {
+            padding: 10px 15px;
+            border: 1px solid rgba(167,122,255,.65);
+            border-radius: 10px;
+            background: rgba(167,122,255,.12);
+            color: #c8a8ff;
+            font-size: 10px;
+            font-weight: 900;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: .25s ease;
+            white-space: nowrap;
+        }
+
+        .display-animation-btn:hover {
+            background: rgba(167,122,255,.23);
+            box-shadow: 0 0 18px rgba(167,122,255,.3);
+            transform: translateY(-2px);
+        }
+
+        .display-animation-btn.off {
+            border-color: rgba(169,185,232,.45);
+            background: rgba(169,185,232,.09);
+            color: var(--muted);
+        }
+
+        .display-animation-btn.off:hover {
+            background: rgba(169,185,232,.17);
+            box-shadow: 0 0 15px rgba(169,185,232,.15);
         }
 
         .audience-title {
@@ -663,8 +717,6 @@
             text-align: center;
         }
 
-        /* Team details modal */
-
         #teamDetailsModal {
             position: fixed;
             inset: 0;
@@ -757,8 +809,6 @@
             color: #dce8ff;
             line-height: 1.8;
         }
-
-        /* Light mode */
 
         body.light-mode {
             --bg: #edf2ff;
@@ -893,6 +943,16 @@
                     <span class="live-dot"></span>
                     LIVE COMPETITION
                 </div>
+
+                <!-- NEW ANIMATION TOGGLE -->
+                <button
+                    type="button"
+                    id="displayAnimationToggle"
+                    class="display-animation-btn"
+                    aria-pressed="true"
+                >
+                    ✨ ANIMATION: ON
+                </button>
 
                 <button
                     type="button"
