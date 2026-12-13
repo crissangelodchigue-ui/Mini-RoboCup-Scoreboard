@@ -1,736 +1,337 @@
 
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Mini RoboCup | Facilitator Panel</title>
-
     <link rel="stylesheet" href="style.css">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
     <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700;800;900&family=Barlow+Condensed:wght@700;800;900&display=swap" rel="stylesheet">
-
-    <style>
-        /* FACILITATOR FULLSCREEN BUTTON — MATCHES THE AUDIENCE DISPLAY */
-        .main-fullscreen-btn {
-            border: 1px solid #00e5ff !important;
-            color: #00e5ff !important;
-            background: rgba(0, 229, 255, 0.08) !important;
-            box-shadow:
-                0 0 8px rgba(0, 229, 255, 0.22),
-                inset 0 0 8px rgba(0, 229, 255, 0.06);
-            text-shadow: 0 0 7px rgba(0, 229, 255, 0.45);
-            transition:
-                background 0.2s ease,
-                box-shadow 0.2s ease,
-                transform 0.2s ease,
-                border-color 0.2s ease;
-        }
-
-        .main-fullscreen-btn:hover {
-            border-color: #7df4ff !important;
-            color: #ffffff !important;
-            background: rgba(0, 229, 255, 0.16) !important;
-            box-shadow:
-                0 0 12px rgba(0, 229, 255, 0.55),
-                0 0 24px rgba(0, 229, 255, 0.22),
-                inset 0 0 10px rgba(0, 229, 255, 0.10);
-            transform: translateY(-1px);
-        }
-
-        .main-fullscreen-btn:focus-visible {
-            outline: 2px solid #7df4ff;
-            outline-offset: 3px;
-        }
-    </style>
-
 </head>
 
 <body>
+<header class="topbar">
+    <div class="brand">
+        <img src="image.png" alt="Programming Department Logo">
+        <div>
+            <h1>MINI ROBOCUP</h1>
+            <small>Robotics Competition Scoreboard</small>
+        </div>
+    </div>
 
-    <!--HEADER-->
+    <div class="top-actions">
+        <span class="pill" id="connectionStatus">● CONNECTED</span>
+        <button class="btn btn-outline" id="mainFullscreenToggle" type="button">⛶ FULL SCREEN</button>
+        <button class="btn btn-outline" id="themeToggle" type="button">☀ LIGHT MODE</button>
+        <button class="btn btn-primary" id="openDisplayBtn" type="button">↗ AUDIENCE DISPLAY</button>
+    </div>
+</header>
 
-    <header class="topbar">
+<main class="page">
+    <section class="intro">
+        <div class="eyebrow">PROGRAMMING DEPARTMENT PRESENTS</div>
+        <h2>MINI ROBOCUP<br><span style="color:var(--cyan)">SCOREBOARD</span></h2>
+        <p>Facilitator control center for the Mini RoboCup Robotics Competition.</p>
+        <div class="rule-summary">
+            <span>2 MISSIONS</span>
+            <span>3 ATTEMPTS PER MISSION</span>
+            <span>600 MAXIMUM POINTS</span>
+        </div>
+    </section>
 
-        <div class="brand">
-
-            <img
-                src="image.png"
-                alt="Programming Department Logo"
-            >
-
+    <!-- TEAM REGISTRATION -->
+    <section class="panel registration-panel">
+        <div class="section-heading">
             <div>
-                <h1>MINI ROBOCUP</h1>
-                <small>Robotics Line Tracing Competition</small>
+                <h2>01 / TEAM REGISTRATION</h2>
+                <p>Register teams before or during the competition.</p>
             </div>
-
+            <span class="pill" id="teamCount">0 TEAMS</span>
         </div>
 
-
-        <div class="top-actions">
-
-            <span class="pill" id="connectionStatus">
-                ● CONNECTED
-            </span>
-
-            <!-- FACILITATOR FULLSCREEN BUTTON -->
-            <button
-                type="button"
-                class="btn btn-outline main-fullscreen-btn"
-                id="mainFullscreenToggle"
-                aria-label="Enter fullscreen mode"
-            >
-                ⛶ FULL SCREEN
-            </button>
-
-            <button
-                type="button"
-                class="btn btn-outline"
-                id="themeToggle"
-                aria-label="Toggle light and dark mode"
-            >
-                ☀ LIGHT MODE
-            </button>
-
-            <button
-                type="button"
-                class="btn btn-primary"
-                id="openDisplayBtn"
-            >
-                ↗ AUDIENCE DISPLAY
-            </button>
-
-        </div>
-
-    </header>
-
-
-
-    <!-- =================================================
-         MAIN PAGE
-    ================================================== -->
-
-    <main class="page">
-
-
-        <!-- INTRODUCTION -->
-
-        <section class="intro">
-
-            <div class="eyebrow">
-                PROGRAMMING DEPARTMENT PRESENTS
-            </div>
-
-            <h2>
-                MINI ROBOCUP
-                <br>
-                <span style="color: var(--cyan);">
-                    SCOREBOARD
-                </span>
-            </h2>
-
-            <p>
-                Facilitator control center for the Robotics
-                Line Tracing Competition. Manage teams,
-                monitor attempts, record penalties, and
-                determine competition rankings.
-            </p>
-
-            <div class="rule-summary">
-
-                <span>3 ATTEMPTS PER TEAM</span>
-                <span>3-SECOND PENALTY</span>
-                <span>FASTEST VALID TIME WINS</span>
-
-            </div>
-
-        </section>
-
-
-
-        <!--TEAM REGISTRATION-->
-
-        <section class="panel registration-panel">
-
-            <div class="section-heading">
-
+        <form id="teamForm">
+            <div class="register-grid">
                 <div>
-                    <h2>01 / TEAM REGISTRATION</h2>
-
-                    <p>
-                        Register teams before or during the competition.
-                    </p>
+                    <label for="newTeamName">TEAM NAME</label>
+                    <input id="newTeamName" type="text" placeholder="Enter team name" required>
                 </div>
+                <div>
+                    <label for="newPlayer1">PLAYER 1</label>
+                    <input id="newPlayer1" type="text" placeholder="Enter first player" required>
+                </div>
+                <div>
+                    <label for="newPlayer2">PLAYER 2</label>
+                    <input id="newPlayer2" type="text" placeholder="Enter second player" required>
+                </div>
+                <button class="btn btn-primary" type="submit">+ REGISTER TEAM</button>
+            </div>
+        </form>
+    </section>
 
-                <span class="pill" id="teamCount">
-                    0 TEAMS
-                </span>
-
+    <div class="main-grid">
+        <section class="panel run-panel">
+            <div class="section-heading">
+                <div>
+                    <h2>02 / MATCH CONTROL</h2>
+                    <p>Select a mission and manage the team's attempt.</p>
+                </div>
+                <span class="pill" id="runStatus">WAITING</span>
             </div>
 
+            <div class="team-picker-label">
+                <label for="teamSelect">SELECT COMPETING TEAM</label>
+                <select id="teamSelect">
+                    <option value="">Select a registered team</option>
+                </select>
+            </div>
 
-            <form id="teamForm">
+            <div class="active-team-card" id="activeTeamDetails">
+                <div class="eyebrow">CURRENTLY SELECTED TEAM</div>
+                <h2>NO TEAM SELECTED</h2>
+                <p>Register or select a team.</p>
+            </div>
 
-                <div class="register-grid">
-
-                    <div>
-                        <label for="newTeamName">
-                            TEAM NAME
-                        </label>
-
-                        <input
-                            type="text"
-                            id="newTeamName"
-                            placeholder="Enter team name"
-                            required
-                        >
-                    </div>
-
-
-                    <div>
-                        <label for="newPlayer1">
-                            PLAYER 1
-                        </label>
-
-                        <input
-                            type="text"
-                            id="newPlayer1"
-                            placeholder="Enter first player"
-                            required
-                        >
-                    </div>
-
-
-                    <div>
-                        <label for="newPlayer2">
-                            PLAYER 2
-                        </label>
-
-                        <input
-                            type="text"
-                            id="newPlayer2"
-                            placeholder="Enter second player"
-                            required
-                        >
-                    </div>
-
-
-                    <button
-                        type="submit"
-                        class="btn btn-primary"
-                    >
-                        + REGISTER TEAM
-                    </button>
-
+            <!-- MISSION SELECTION -->
+            <div class="section-heading">
+                <div>
+                    <h3>03 / MISSION SELECTION</h3>
+                    <p>Each mission has its own three-attempt limit.</p>
                 </div>
+            </div>
 
-            </form>
+            <div class="mission-selector">
+                <label for="missionSelect">CURRENT MISSION</label>
+                <select id="missionSelect">
+                    <option value="line">MISSION 1 — LINE-FOLLOWING</option>
+                    <option value="green">MISSION 2 — GO GREEN</option>
+                </select>
+            </div>
 
-        </section>
+            <div class="attempt-strip">
+                <div>
+                    ATTEMPTS USED
+                    <strong id="attemptCount">0</strong>
+                </div>
+                <div>
+                    ATTEMPTS LEFT
+                    <strong id="attemptsLeft">3</strong>
+                </div>
+                <div>
+                    CURRENT ATTEMPT
+                    <strong id="currentAttempt">—</strong>
+                </div>
+            </div>
 
+            <!-- TIMER -->
+            <div class="timer-card">
+                <div class="timer-label" id="timerLabel">OFFICIAL RUN TIMER</div>
+                <div class="digital-time" id="runTimer">00:00.00</div>
+                <div class="timer-hint" id="timerHint">Ready to begin</div>
+            </div>
 
+            <div class="run-actions">
+                <button class="btn btn-success" id="startRunBtn" type="button">▶ START RUN</button>
+                <button class="btn btn-danger" id="finishRunBtn" type="button" disabled>■ FINISH RUN</button>
+            </div>
 
-        <!--MAIN CONTROL AREA-->
-
-        <div class="main-grid">
-
-
-            <!-- LEFT: MATCH CONTROLS -->
-
-            <section class="panel run-panel">
-
+            <!-- LINE FOLLOWING CONTROLS -->
+            <section id="lineMissionControls">
                 <div class="section-heading">
-
                     <div>
-                        <h2>02 / MATCH CONTROL</h2>
-
-                        <p>
-                            Select a team and manage its competition run.
-                        </p>
+                        <h3>MISSION 1 / LINE-FOLLOWING</h3>
+                        <p>Record time penalties for track violations.</p>
                     </div>
-
-                    <span class="pill" id="runStatus">
-                        WAITING
-                    </span>
-
                 </div>
-
-
-
-                <!-- TEAM SELECTOR -->
-
-                <div class="team-picker-label">
-
-                    <label for="teamSelect">
-                        SELECT COMPETING TEAM
-                    </label>
-
-                    <select id="teamSelect">
-
-                        <option value="">
-                            Select a registered team
-                        </option>
-
-                    </select>
-
-                </div>
-
-
-
-                <!-- ACTIVE TEAM INFORMATION -->
-
-                <div
-                    class="active-team-card"
-                    id="activeTeamDetails"
-                >
-
-                    <div class="eyebrow">
-                        CURRENTLY SELECTED TEAM
-                    </div>
-
-                    <h2>
-                        NO TEAM SELECTED
-                    </h2>
-
-                    <p>
-                        Register a team or select one from
-                        the dropdown above.
-                    </p>
-
-                </div>
-
-
-
-                <!-- ATTEMPT TRACKER -->
-
-                <div class="section-heading">
-
-                    <div>
-                        <h3>ATTEMPT TRACKER</h3>
-
-                        <p>
-                            Maximum of three attempts per team.
-                        </p>
-                    </div>
-
-                </div>
-
-
-                <div class="attempt-strip">
-
-                    <div>
-                        ATTEMPTS USED
-
-                        <strong id="attemptCount">
-                            0
-                        </strong>
-                    </div>
-
-
-                    <div>
-                        ATTEMPTS LEFT
-
-                        <strong id="attemptsLeft">
-                            3
-                        </strong>
-                    </div>
-
-
-                    <div>
-                        CURRENT ATTEMPT
-
-                        <strong id="currentAttempt">
-                            —
-                        </strong>
-                    </div>
-
-                </div>
-
-
-
-                <!-- TIMER -->
-
-                <div class="timer-card">
-
-                    <div class="timer-label">
-                        OFFICIAL RUN TIMER
-                    </div>
-
-                    <div
-                        class="digital-time"
-                        id="runTimer"
-                    >
-                        00:00.00
-                    </div>
-
-                    <div
-                        class="timer-hint"
-                        id="timerHint"
-                    >
-                        Ready to begin
-                    </div>
-
-                </div>
-
-
-
-                <!-- RUN BUTTONS -->
-
-                <div class="run-actions">
-
-                    <button
-                        type="button"
-                        class="btn btn-success"
-                        id="startRunBtn"
-                    >
-                        ▶ START RUN
-                    </button>
-
-
-                    <button
-                        type="button"
-                        class="btn btn-danger"
-                        id="finishRunBtn"
-                        disabled
-                    >
-                        ■ FINISH RUN
-                    </button>
-
-                </div>
-
-
-
-                <!-- PENALTY CONTROLS -->
 
                 <div class="penalty-section">
-
-                    <div class="section-heading">
-
-                        <div>
-                            <h3>03 / TIME PENALTIES</h3>
-
-                            <p>
-                                Apply a three-second penalty when required.
-                            </p>
-                        </div>
-
-                    </div>
-
-
                     <div class="penalty-total">
-                        <span id="penaltyTotal">0.00</span>
-                        SEC
+                        <span id="penaltyTotal">0.00</span> SEC
                     </div>
-
 
                     <div class="penalty-buttons">
-
-                        <button
-                            type="button"
-                            class="penalty-btn"
-                            data-penalty="3"
-                        >
-                            +3 SEC
-                            <br>
-                            LEFT THE LINE
+                        <button class="penalty-btn" type="button" data-penalty="3">
+                            +3 SEC<br>LEFT THE LINE
                         </button>
-
-
-                        <button
-                            type="button"
-                            class="penalty-btn"
-                            data-penalty="3"
-                        >
-                            +3 SEC
-                            <br>
-                            MANUAL REPOSITIONING
+                        <button class="penalty-btn" type="button" data-penalty="3">
+                            +3 SEC<br>MANUAL REPOSITIONING
                         </button>
+                    </div>
+                    <p class="fine-print">
+                        Each recorded violation adds three seconds.
+                        A declared restart consumes an attempt without a time penalty.
+                    </p>
+                </div>
+            </section>
 
+            <!-- GO GREEN CONTROLS -->
+            <section id="greenMissionControls" hidden>
+                <div class="section-heading">
+                    <div>
+                        <h3>MISSION 2 / GO GREEN</h3>
+                        <p>Record the number of qualifying standing trees.</p>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <p><strong>SCORING RULE</strong></p>
+                    <p>Each standing tree that is partially or completely inside its correct circle earns 50 points.</p>
+                    <p>A fallen tree earns zero points.</p>
+
+                    <label for="greenTreeCount">QUALIFYING TREES (0–6)</label>
+                    <input id="greenTreeCount" type="number" min="0" max="6" step="1" value="0">
+
+                    <div class="attempt-strip">
+                        <div>
+                            TREE COUNT
+                            <strong id="greenTreeDisplay">0 / 6</strong>
+                        </div>
+                        <div>
+                            GO GREEN SCORE
+                            <strong id="greenScoreDisplay">0</strong>
+                        </div>
+                        <div>
+                            MAXIMUM SCORE
+                            <strong>300</strong>
+                        </div>
                     </div>
 
                     <p class="fine-print">
-                        Apply the penalty for each recorded violation.
-                        A declared restart does not add a time penalty.
+                        The score is calculated as qualifying trees × 50.
+                        Completion time is used only to break a score tie.
                     </p>
-
                 </div>
-
-
-
-                <!-- RESTART CONTROLS -->
-
-                <div class="restart-section">
-
-                    <div class="section-heading">
-
-                        <div>
-                            <h3>04 / RESTART AND OPERATOR</h3>
-
-                            <p>
-                                Declare a restart before resetting or
-                                changing the operator.
-                            </p>
-                        </div>
-
-                    </div>
-
-
-                    <div class="restart-actions">
-
-                        <button
-                            type="button"
-                            class="btn btn-warning"
-                            id="declaredRestartBtn"
-                        >
-                            ↻ DECLARED RESTART
-                        </button>
-
-
-                        <button
-                            type="button"
-                            class="btn btn-outline"
-                            id="switchOperatorBtn"
-                        >
-                            ⇄ SWITCH OPERATOR
-                        </button>
-
-                    </div>
-
-                </div>
-
-
-
-                <!-- ATTEMPT HISTORY -->
-
-                <div style="margin-top: 25px;">
-
-                    <div class="section-heading">
-
-                        <div>
-                            <h3>05 / ATTEMPT HISTORY</h3>
-
-                            <p>
-                                Recorded attempts for the selected team.
-                            </p>
-                        </div>
-
-                    </div>
-
-
-                    <div class="history-wrap">
-
-                        <table>
-
-                            <thead>
-                                <tr>
-                                    <th>Attempt</th>
-                                    <th>Operator</th>
-                                    <th>Run Time</th>
-                                    <th>Penalty</th>
-                                    <th>Final Time</th>
-                                    <th>Status</th>
-                                </tr>
-                            </thead>
-
-                            <tbody id="attemptHistory">
-
-                                <tr>
-                                    <td colspan="6" style="text-align:center;">
-                                        No attempt history available.
-                                    </td>
-                                </tr>
-
-                            </tbody>
-
-                        </table>
-
-                    </div>
-
-                </div>
-
             </section>
 
+            <!-- RESTART AND OPERATOR -->
+            <div class="section-heading">
+                <div>
+                    <h3>04 / RESTART AND OPERATOR</h3>
+                    <p>Declare a restart before resetting or changing operators.</p>
+                </div>
+            </div>
 
+            <div class="restart-actions">
+                <button class="btn btn-warning" id="declaredRestartBtn" type="button">↻ DECLARED RESTART</button>
+                <button class="btn btn-outline" id="switchOperatorBtn" type="button">⇄ SWITCH OPERATOR</button>
+            </div>
 
-            <!-- RIGHT: LEADERBOARD AND RULES -->
-
-            <aside class="side-column">
-
-
-                <!-- LEADERBOARD -->
-
-                <section class="panel">
-
-                    <div class="section-heading">
-
-                        <div>
-                            <h2>🏆 LEADERBOARD</h2>
-
-                            <p>
-                                Current team rankings.
-                            </p>
-                        </div>
-
+            <!-- ATTEMPT HISTORY -->
+            <div style="margin-top:25px">
+                <div class="section-heading">
+                    <div>
+                        <h3>05 / ATTEMPT HISTORY</h3>
+                        <p>Recorded attempts for the selected team and mission.</p>
                     </div>
+                </div>
 
+                <div class="history-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Attempt</th>
+                                <th>Operator</th>
+                                <th>Run Time</th>
+                                <th>Penalty</th>
+                                <th>Score / Final Time</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="attemptHistory">
+                            <tr>
+                                <td colspan="6" style="text-align:center">No attempt history available.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
 
-                    <div
-                        class="leaderboard"
-                        id="leaderboard"
-                    >
-
-                        <div class="empty-state">
-                            No completed runs yet.
-                        </div>
-
+        <!-- RIGHT COLUMN -->
+        <aside class="side-column">
+            <section class="panel">
+                <div class="section-heading">
+                    <div>
+                        <h2>🏆 LINE-FOLLOWING</h2>
+                        <p>Fastest valid adjusted time.</p>
                     </div>
+                </div>
+                <div class="leaderboard" id="lineLeaderboard">
+                    <div class="empty-state">No completed runs yet.</div>
+                </div>
+            </section>
 
-
-                    <p class="fine-print" style="margin-top:15px;">
-                        Select a team from the leaderboard to
-                        review its recorded attempts.
-                    </p>
-
-                </section>
-
-
-
-                <!-- COMPETITION RULES -->
-
-                <section class="panel">
-
-                    <div class="section-heading">
-
-                        <div>
-                            <h2>COMPETITION RULES</h2>
-
-                            <p>
-                                Quick reference for the facilitator.
-                            </p>
-                        </div>
-
+            <section class="panel">
+                <div class="section-heading">
+                    <div>
+                        <h2>🌱 GO GREEN</h2>
+                        <p>Highest score; fastest time breaks ties.</p>
                     </div>
+                </div>
+                <div class="leaderboard" id="greenLeaderboard">
+                    <div class="empty-state">No completed runs yet.</div>
+                </div>
+            </section>
 
-
-                    <ol class="rules-list">
-
-                        <li>
-                            Each team has a maximum of three attempts.
-                        </li>
-
-                        <li>
-                            Leaving the track incurs a three-second penalty.
-                        </li>
-
-                        <li>
-                            Manual repositioning incurs a three-second penalty.
-                        </li>
-
-                        <li>
-                            A declared restart consumes one attempt
-                            without adding a time penalty.
-                        </li>
-
-                        <li>
-                            Only one operator may control the robot
-                            during a run.
-                        </li>
-
-                        <li>
-                            The fastest valid adjusted completion time wins.
-                        </li>
-
-                        <li>
-                            Tied completion times require a tiebreaker.
-                        </li>
-
-                    </ol>
-
-                </section>
-
-
-
-                <!-- DATA MANAGEMENT -->
-
-                <section class="panel">
-
-                    <div class="section-heading">
-
-                        <div>
-                            <h2>DATA MANAGEMENT</h2>
-
-                            <p>
-                                Save or reset competition records.
-                            </p>
-                        </div>
-
+            <section class="panel">
+                <div class="section-heading">
+                    <div>
+                        <h2>🏆 OVERALL CHAMPIONSHIP</h2>
+                        <p>Combined score from both missions.</p>
                     </div>
+                </div>
+                <div class="leaderboard" id="overallLeaderboard">
+                    <div class="empty-state">No teams registered yet.</div>
+                </div>
+                <p class="fine-print">Maximum combined score: 600 points. Go Green completion time breaks an overall score tie.</p>
+            </section>
 
-
-                    <button
-                        type="button"
-                        class="btn btn-outline full-width"
-                        id="exportBtn"
-                    >
-                        ↓ EXPORT RESULTS (CSV)
-                    </button>
-
-
-                    <div style="height: 12px;"></div>
-
-
-                    <div class="danger-zone">
-
-                        <h3>RESET COMPETITION</h3>
-
-                        <p class="fine-print">
-                            This clears the current competition data.
-                            Use only when necessary.
-                        </p>
-
-                        <button
-                            type="button"
-                            class="btn btn-danger full-width"
-                            id="resetAllBtn"
-                        >
-                            RESET ALL DATA
-                        </button>
-
+            <section class="panel">
+                <div class="section-heading">
+                    <div>
+                        <h2>COMPETITION RULES</h2>
+                        <p>Facilitator quick reference.</p>
                     </div>
+                </div>
+                <ol class="rules-list">
+                    <li>Each team has two players and one mBot2.</li>
+                    <li>Each mission has a maximum of three attempts.</li>
+                    <li>A declared restart consumes one attempt.</li>
+                    <li>Line-Following violations add three seconds per penalty.</li>
+                    <li>Line-Following placements: 300, 200, and 100 points.</li>
+                    <li>Each qualifying standing Go Green tree earns 50 points.</li>
+                    <li>Fallen trees do not earn points.</li>
+                    <li>Highest combined score wins the championship.</li>
+                    <li>Go Green completion time breaks overall score ties.</li>
+                </ol>
+            </section>
 
-                </section>
+            <section class="panel">
+                <div class="section-heading">
+                    <div>
+                        <h2>DATA MANAGEMENT</h2>
+                        <p>Export or reset competition records.</p>
+                    </div>
+                </div>
+                <button class="btn btn-outline full-width" id="exportBtn" type="button">↓ EXPORT RESULTS (CSV)</button>
+                <div style="height:12px"></div>
+                <div class="danger-zone">
+                    <h3>RESET COMPETITION</h3>
+                    <p class="fine-print">This clears all current competition records.</p>
+                    <button class="btn btn-danger full-width" id="resetAllBtn" type="button">RESET ALL DATA</button>
+                </div>
+            </section>
+        </aside>
+    </div>
+</main>
 
+<footer>
+    PROGRAMMING DEPARTMENT<br>
+    MINI ROBOCUP ROBOTICS COMPETITION
+</footer>
 
-            </aside>
-
-        </div>
-
-    </main>
-
-
-
-    <!--FOOTER-->
-
-    <footer>
-
-        PROGRAMMING DEPARTMENT
-        <br>
-
-        MINI ROBOCUP ROBOTICS LINE TRACING COMPETITION
-
-    </footer>
-
-
-
-    <!--JAVASCRIPT-->
-
-    <script src="script.js"></script>
-
+<script src="script.js"></script>
 </body>
-
 </html>
